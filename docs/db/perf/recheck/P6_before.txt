@@ -1,0 +1,110 @@
+-- P6. Q04 рейтинг мастеров за месяц (before)
+-- медиана Execution Time из 7 прогонов: 65.02 ms
+
+Sort  (cost=6027.91..6028.01 rows=40 width=266) (actual time=68.424..68.453 rows=40 loops=1)
+  Sort Key: br.name, (rank() OVER (?)), b.barber_id
+  Sort Method: quicksort  Memory: 30kB
+  Buffers: shared hit=24738
+  CTE period_appts
+    ->  Seq Scan on appointments a  (cost=0.00..4501.81 rows=6705 width=32) (actual time=24.210..27.431 rows=6609 loops=1)
+          Filter: ((starts_at >= '2026-11-01 00:00:00+00'::timestamp with time zone) AND (starts_at < '2026-12-01 00:00:00+00'::timestamp with time zone))
+          Rows Removed by Filter: 156378
+          Buffers: shared hit=2057
+  ->  WindowAgg  (cost=1521.84..1525.04 rows=40 width=266) (actual time=67.937..68.154 rows=40 loops=1)
+        Buffers: shared hit=24732
+        ->  WindowAgg  (cost=1521.84..1522.74 rows=40 width=250) (actual time=67.877..67.961 rows=40 loops=1)
+              Buffers: shared hit=24732
+              ->  Sort  (cost=1521.84..1521.94 rows=40 width=242) (actual time=67.872..67.899 rows=40 loops=1)
+                    Sort Key: b.branch_id, (COALESCE((sum(x.price)), '0'::numeric)) DESC
+                    Sort Method: quicksort  Memory: 30kB
+                    Buffers: shared hit=24732
+                    ->  WindowAgg  (cost=1519.97..1520.77 rows=40 width=242) (actual time=67.655..67.728 rows=40 loops=1)
+                          Buffers: shared hit=24729
+                          ->  Sort  (cost=1519.97..1520.07 rows=40 width=234) (actual time=67.636..67.662 rows=40 loops=1)
+                                Sort Key: (round((avg(r.rating)), 2)) DESC NULLS LAST
+                                Sort Method: quicksort  Memory: 30kB
+                                Buffers: shared hit=24729
+                                ->  Hash Join  (cost=1516.94..1518.91 rows=40 width=234) (actual time=65.285..67.553 rows=40 loops=1)
+                                      Hash Cond: (b.branch_id = br.branch_id)
+                                      Buffers: shared hit=24729
+                                      ->  Hash Left Join  (cost=1515.85..1517.50 rows=40 width=187) (actual time=65.106..67.342 rows=40 loops=1)
+                                            Hash Cond: (b.barber_id = st.barber_id)
+                                            Filter: ((pa_1.barber_id IS NOT NULL) OR (st.barber_id IS NOT NULL))
+                                            Buffers: shared hit=24728
+                                            ->  Merge Left Join  (cost=1006.43..1007.97 rows=40 width=159) (actual time=61.719..63.930 rows=40 loops=1)
+                                                  Merge Cond: (b.barber_id = pa_2.barber_id)
+                                                  Buffers: shared hit=24550
+                                                  ->  Sort  (cost=567.49..567.59 rows=40 width=127) (actual time=41.235..41.255 rows=40 loops=1)
+                                                        Sort Key: b.barber_id
+                                                        Sort Method: quicksort  Memory: 29kB
+                                                        Buffers: shared hit=2066
+                                                        ->  Hash Right Join  (cost=560.77..566.42 rows=40 width=127) (actual time=41.077..41.147 rows=40 loops=1)
+                                                              Hash Cond: (pa.barber_id = b.barber_id)
+                                                              Buffers: shared hit=2066
+                                                              ->  HashAggregate  (cost=234.85..237.35 rows=200 width=44) (actual time=3.250..3.290 rows=40 loops=1)
+                                                                    Group Key: pa.barber_id
+                                                                    Batches: 1  Memory Usage: 40kB
+                                                                    Buffers: shared hit=8
+                                                                    ->  Hash Join  (cost=32.80..184.56 rows=6705 width=6) (actual time=1.609..3.048 rows=587 loops=1)
+                                                                          Hash Cond: (pa.appointment_id = r.appointment_id)
+                                                                          Buffers: shared hit=8
+                                                                          ->  CTE Scan on period_appts pa  (cost=0.00..134.10 rows=6705 width=12) (actual time=0.001..1.005 rows=6609 loops=1)
+                                                                          ->  Hash  (cost=19.02..19.02 rows=1102 width=10) (actual time=0.559..0.561 rows=1102 loops=1)
+                                                                                Buckets: 2048  Batches: 1  Memory Usage: 68kB
+                                                                                Buffers: shared hit=8
+                                                                                ->  Seq Scan on reviews r  (cost=0.00..19.02 rows=1102 width=10) (actual time=0.020..0.234 rows=1102 loops=1)
+                                                                                      Buffers: shared hit=8
+                                                              ->  Hash  (cost=325.42..325.42 rows=40 width=87) (actual time=37.769..37.773 rows=40 loops=1)
+                                                                    Buckets: 1024  Batches: 1  Memory Usage: 12kB
+                                                                    Buffers: shared hit=2058
+                                                                    ->  Hash Right Join  (cost=320.39..325.42 rows=40 width=87) (actual time=37.655..37.721 rows=40 loops=1)
+                                                                          Hash Cond: (pa_1.barber_id = b.barber_id)
+                                                                          Buffers: shared hit=2058
+                                                                          ->  HashAggregate  (cost=318.49..320.99 rows=200 width=60) (actual time=37.513..37.553 rows=40 loops=1)
+                                                                                Group Key: pa_1.barber_id
+                                                                                Batches: 1  Memory Usage: 64kB
+                                                                                Buffers: shared hit=2057
+                                                                                ->  CTE Scan on period_appts pa_1  (cost=0.00..134.10 rows=6705 width=24) (actual time=24.219..31.793 rows=6609 loops=1)
+                                                                                      Buffers: shared hit=2057
+                                                                          ->  Hash  (cost=1.40..1.40 rows=40 width=27) (actual time=0.076..0.077 rows=40 loops=1)
+                                                                                Buckets: 1024  Batches: 1  Memory Usage: 11kB
+                                                                                Buffers: shared hit=1
+                                                                                ->  Seq Scan on barbers b  (cost=0.00..1.40 rows=40 width=27) (actual time=0.026..0.038 rows=40 loops=1)
+                                                                                      Buffers: shared hit=1
+                                                  ->  GroupAggregate  (cost=438.94..439.58 rows=31 width=36) (actual time=20.473..22.628 rows=40 loops=1)
+                                                        Group Key: pa_2.barber_id
+                                                        Buffers: shared hit=22484
+                                                        ->  Sort  (cost=438.94..439.03 rows=34 width=9) (actual time=20.349..21.117 rows=5621 loops=1)
+                                                              Sort Key: pa_2.barber_id
+                                                              Sort Method: quicksort  Memory: 412kB
+                                                              Buffers: shared hit=22484
+                                                              ->  Nested Loop  (cost=0.42..438.08 rows=34 width=9) (actual time=0.065..17.986 rows=5621 loops=1)
+                                                                    Buffers: shared hit=22484
+                                                                    ->  CTE Scan on period_appts pa_2  (cost=0.00..150.86 rows=34 width=12) (actual time=0.002..1.542 rows=5621 loops=1)
+                                                                          Filter: (status = 'completed'::crm.appointment_status)
+                                                                          Rows Removed by Filter: 988
+                                                                    ->  Index Scan using appointment_services_pkey on appointment_services x  (cost=0.42..8.44 rows=1 width=13) (actual time=0.002..0.002 rows=1 loops=5621)
+                                                                          Index Cond: (appointment_id = pa_2.appointment_id)
+                                                                          Buffers: shared hit=22484
+                                            ->  Hash  (cost=508.92..508.92 rows=40 width=36) (actual time=3.335..3.336 rows=40 loops=1)
+                                                  Buckets: 1024  Batches: 1  Memory Usage: 10kB
+                                                  Buffers: shared hit=178
+                                                  ->  Subquery Scan on st  (cost=508.02..508.92 rows=40 width=36) (actual time=3.280..3.307 rows=40 loops=1)
+                                                        Buffers: shared hit=178
+                                                        ->  HashAggregate  (cost=508.02..508.52 rows=40 width=36) (actual time=3.277..3.295 rows=40 loops=1)
+                                                              Group Key: ws.barber_id
+                                                              Batches: 1  Memory Usage: 32kB
+                                                              Buffers: shared hit=178
+                                                              ->  Seq Scan on work_shifts ws  (cost=0.00..497.31 rows=857 width=20) (actual time=2.274..2.571 rows=859 loops=1)
+                                                                    Filter: ((work_date >= '2026-11-01'::date) AND (work_date < '2026-12-01'::date))
+                                                                    Rows Removed by Filter: 20428
+                                                                    Buffers: shared hit=178
+                                      ->  Hash  (cost=1.04..1.04 rows=4 width=19) (actual time=0.076..0.077 rows=4 loops=1)
+                                            Buckets: 1024  Batches: 1  Memory Usage: 9kB
+                                            Buffers: shared hit=1
+                                            ->  Seq Scan on branches br  (cost=0.00..1.04 rows=4 width=19) (actual time=0.042..0.046 rows=4 loops=1)
+                                                  Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=519
+Planning Time: 12.587 ms
+Execution Time: 70.657 ms

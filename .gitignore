@@ -1,0 +1,9 @@
+.env
+.env.prod
+go.work
+go.work.sum
+__pycache__/
+*.pyc
+
+# Go coverage profiles
+coverage.out

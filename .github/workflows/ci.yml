@@ -1,0 +1,16 @@
+name: Core CI
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: make core-up
+      - run: make core-test
+      - if: failure()
+        run: docker compose logs --tail=80
