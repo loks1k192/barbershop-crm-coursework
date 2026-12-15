@@ -21,6 +21,7 @@ import (
 
 func main() {
 	file := flag.String("file", "", "CSV-файл (UTF-8, с заголовком)")
+	expected := flag.Int("expect-rejected", -1, "ожидаемое число отклонённых строк демонстрационного CSV")
 	flag.Parse()
 	if *file == "" {
 		log.Fatal("укажите -file")
@@ -46,12 +47,18 @@ func main() {
 
 	res, err := store.New(pool).ImportClientsCSV(db.WithAppUser(ctx, "importer"), filepath.Base(*file), f)
 	if err != nil {
-		log.Fatalf("импорт не выполнен (изменения откатены): %v", err)
+		log.Fatalf("импорт не выполнен (изменения отменены): %v", err)
 	}
 	fmt.Printf("Пакет #%d: строк %d, добавлено %d, обновлено %d, отклонено %d\n",
 		res.BatchID, res.Total, res.Inserted, res.Updated, res.Rejected)
 	for _, e := range res.Errors {
 		fmt.Printf("  строка %4d  %-11s %s\n", e.LineNo, e.Field, e.Message)
+	}
+	if *expected >= 0 {
+		if int(res.Rejected) != *expected {
+			log.Fatalf("ожидалось отклонений: %d, получено: %d", *expected, res.Rejected)
+		}
+		return
 	}
 	if res.Rejected > 0 {
 		os.Exit(2)

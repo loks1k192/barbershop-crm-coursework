@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
 """Сравнительный замер производительности до/после миграции 0010.
 
-    PERF_DB_URL=postgres://postgres:postgres@localhost:5433/barbershop_perf \
-        python3 sql/perf/benchmark.py --out ../../docs/db/perf
+    PERF_DB_URL=postgres://crm_owner:<password>@localhost:5433/barbershop_perf \
+        python3 sql/perf/benchmark.py --out /tmp/barber-perf
 
 Требования: БД с набором generate_perf_data.sql, схема на версии 0009;
 psql и go в PATH. Сценарий:
   1) для каждого запроса 7 прогонов EXPLAIN (ANALYZE, BUFFERS), медиана времени,
      сохранение плана последнего прогона;
-  2) стоимость записи: вставка 5 000 записей с составом (транзакция откатывается);
+  2) стоимость записи: вставка 5 000 записей no_show без состава (транзакция откатывается);
   3) применение миграции 0010 (cmd/migrate), ANALYZE, повтор шагов 1–2;
   4) сводная таблица в Markdown.
 """
@@ -83,7 +83,7 @@ SEARCH_AFTER = "crm.client_search_text(c.full_name, c.phone, c.email) LIKE '%п�
 
 def write_cost(url):
     """Время вставки 5 000 записей в откатываемой транзакции. Статус no_show не участвует
-    в EXCLUDE (нет конфликтов с существующими записями), но попадает во все B-tree индексы."""
+    в EXCLUDE (нет конфликтов с существующими записями), обновляет полные B-tree, но не частичный индекс completed."""
     out = psql(url, r"""
         BEGIN;
         SET LOCAL crm.history_load = 'on';

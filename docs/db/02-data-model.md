@@ -2,15 +2,15 @@
 
 Концептуальная модель (ER-диаграмма по Чену) —
 [docs/it-project/01-er-chen](../it-project/01-er-chen/README.md).
-Физическая модель, построенная по каталогу PostgreSQL после применения всех миграций:
+Физическая модель схемы crm после миграций 0001–0010.
 
 ![Физическая модель](er-physical.png)
 
-Файлы: [er-physical.svg](er-physical.svg), [er-physical.png](er-physical.png),
-исходник [er-physical.dot](er-physical.dot), генератор
-[_src/physical_er.py](_src/physical_er.py). Обозначения: `PK`/`FK`/`U` — первичный,
-внешний ключ, уникальность; `∅` — допускает NULL; курсив — вычисляемый столбец;
-на связях — столбец внешнего ключа и действие `ON DELETE`.
+[Векторная схема](er-physical.svg) показывает кратности по ключам. Стрелка идёт от
+первичного ключа к ссылающемуся полю. U1 объединяет столбцы одного уникального
+ограничения внутри таблицы. Вопросительный знак означает допустимость NULL.
+[Альтернативный вариант Graphviz](er-physical.dot) строится
+[по каталогу PostgreSQL](_src/physical_er.py) в отдельных файлах.
 
 ## 2.1. От исходной модели к курсовой
 
@@ -65,7 +65,7 @@
 | `services` | `service_id → category_id, name, base_price, base_duration_min, is_active`; `(category_id, name) → service_id` |
 | `barber_services` | `(barber_id, service_id) → price, duration_min, is_active` |
 | `work_shifts` | `shift_id → barber_id, branch_id, work_date, starts_at, ends_at`; `(barber_id, work_date) → shift_id` |
-| `clients` | `client_id → phone, last_name, first_name, middle_name, email, birth_date, notes, marketing_consent`; `phone → client_id`; `lower(email) → client_id`; `(last_name, first_name, middle_name) → full_name` (вычисляемый столбец) |
+| `clients` | `client_id → phone, last_name, first_name, middle_name, email, birth_date, notes, marketing_consent`; `phone → client_id`; `lower(email) → client_id при email IS NOT NULL`; `(last_name, first_name, middle_name) → full_name` (вычисляемый столбец) |
 | `loyalty_accounts` | `client_id → level, bonus_balance, total_spent` |
 | `appointments` | `appointment_id → client_id, barber_id, starts_at, ends_at, status, source, comment, cancel_reason` |
 | `appointment_services` | `(appointment_id, service_id) → price, duration_min` |

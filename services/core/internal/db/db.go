@@ -51,7 +51,7 @@ func AppUser(ctx context.Context) string {
 	return "api"
 }
 
-// MaxAttempts — сколько раз повторять транзакцию при ошибке сериализации/взаимоблокировке.
+// MaxAttempts — общее число попыток выполнить транзакцию при ошибке сериализации/взаимоблокировке.
 const MaxAttempts = 3
 
 // Retryable — ошибки, после которых транзакцию корректно повторить целиком.
@@ -70,7 +70,7 @@ func InTx(ctx context.Context, pool *pgxpool.Pool, iso pgx.TxIsoLevel, fn func(p
 	var err error
 	for attempt := 1; attempt <= MaxAttempts; attempt++ {
 		err = runTx(ctx, pool, iso, fn)
-		if err == nil || !Retryable(err) {
+		if err == nil || attempt == MaxAttempts || !Retryable(err) {
 			return err
 		}
 		time.Sleep(time.Duration(attempt*attempt) * 20 * time.Millisecond)

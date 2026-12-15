@@ -1,0 +1,52 @@
+-- P4. Поиск клиентов по подстроке + статистика (список API) (after)
+-- медиана Execution Time из 7 прогонов: 19.30 ms
+
+Limit  (cost=2264.02..2824.25 rows=20 width=51) (actual time=15.689..19.998 rows=20 loops=1)
+  Buffers: shared hit=531
+  ->  Nested Loop  (cost=2264.02..10751.56 rows=303 width=51) (actual time=15.686..19.986 rows=20 loops=1)
+        Buffers: shared hit=531
+        ->  Nested Loop  (cost=2236.38..2366.43 rows=303 width=43) (actual time=15.535..18.533 rows=20 loops=1)
+              Buffers: shared hit=362
+              ->  Gather Merge  (cost=2236.09..2270.62 rows=303 width=43) (actual time=15.446..18.335 rows=20 loops=1)
+                    Workers Planned: 1
+                    Workers Launched: 1
+                    Buffers: shared hit=321
+                    ->  Sort  (cost=1236.08..1236.52 rows=178 width=43) (actual time=6.342..6.349 rows=10 loops=2)
+                          Sort Key: c.full_name
+                          Sort Method: quicksort  Memory: 40kB
+                          Buffers: shared hit=321
+                          Worker 0:  Sort Method: quicksort  Memory: 25kB
+                          ->  Merge Join  (cost=519.54..1229.43 rows=178 width=43) (actual time=1.266..6.225 rows=108 loops=2)
+                                Merge Cond: (c_1.client_id = c.client_id)
+                                Buffers: shared hit=312
+                                ->  Parallel Index Only Scan using clients_pkey on clients c_1  (cost=0.29..662.76 rows=17647 width=8) (actual time=0.019..2.975 rows=14991 loops=2)
+                                      Heap Fetches: 0
+                                      Buffers: shared hit=84
+                                ->  Sort  (cost=519.25..520.01 rows=303 width=35) (actual time=2.463..2.492 rows=215 loops=1)
+                                      Sort Key: c.client_id
+                                      Sort Method: quicksort  Memory: 38kB
+                                      Buffers: shared hit=228
+                                      ->  Bitmap Heap Scan on clients c  (cost=49.13..506.77 rows=303 width=35) (actual time=0.852..2.337 rows=215 loops=1)
+                                            Recheck Cond: (lower(((((full_name || ' '::text) || phone) || ' '::text) || COALESCE(email, ''::text))) ~~ '%петрова%'::text)
+                                            Heap Blocks: exact=215
+                                            Buffers: shared hit=228
+                                            ->  Bitmap Index Scan on clients_search_trgm_idx  (cost=0.00..49.05 rows=303 width=0) (actual time=0.766..0.766 rows=215 loops=1)
+                                                  Index Cond: (lower(((((full_name || ' '::text) || phone) || ' '::text) || COALESCE(email, ''::text))) ~~ '%петрова%'::text)
+                                                  Buffers: shared hit=13
+              ->  Index Only Scan using loyalty_accounts_pkey on loyalty_accounts la  (cost=0.29..0.32 rows=1 width=8) (actual time=0.008..0.008 rows=1 loops=20)
+                    Index Cond: (client_id = c_1.client_id)
+                    Heap Fetches: 0
+                    Buffers: shared hit=41
+        ->  Aggregate  (cost=27.64..27.65 rows=1 width=40) (actual time=0.071..0.071 rows=1 loops=20)
+              Buffers: shared hit=169
+              ->  Bitmap Heap Scan on appointments a  (cost=4.47..27.58 rows=6 width=12) (actual time=0.033..0.057 rows=5 loops=20)
+                    Recheck Cond: (client_id = c_1.client_id)
+                    Heap Blocks: exact=108
+                    Buffers: shared hit=169
+                    ->  Bitmap Index Scan on appointments_client_starts_idx  (cost=0.00..4.46 rows=6 width=0) (actual time=0.026..0.026 rows=5 loops=20)
+                          Index Cond: (client_id = c_1.client_id)
+                          Buffers: shared hit=61
+Planning:
+  Buffers: shared hit=460
+Planning Time: 7.960 ms
+Execution Time: 20.993 ms

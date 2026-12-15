@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -126,13 +127,15 @@ func TestBarberAndPriceList(t *testing.T) {
 
 func TestShiftCRUD(t *testing.T) {
 	c := ctx(t)
-	sh, err := st.CreateShift(c, store.ShiftInput{BarberID: 2, BranchID: 2, WorkDate: "2026-12-01", StartsAt: "12:00", EndsAt: "20:00"})
+	// За пределами фиксированных и относительных смен fixture.sql.
+	day := time.Now().AddDate(1, 0, 0).Format("2006-01-02")
+	sh, err := st.CreateShift(c, store.ShiftInput{BarberID: 2, BranchID: 2, WorkDate: day, StartsAt: "12:00", EndsAt: "20:00"})
 	must(t, err)
-	_, err = st.CreateShift(c, store.ShiftInput{BarberID: 2, BranchID: 1, WorkDate: "2026-12-01", StartsAt: "10:00", EndsAt: "18:00"})
+	_, err = st.CreateShift(c, store.ShiftInput{BarberID: 2, BranchID: 1, WorkDate: day, StartsAt: "10:00", EndsAt: "18:00"})
 	wantHTTP(t, err, http.StatusConflict) // UNIQUE (barber_id, work_date)
-	_, err = st.UpdateShift(c, sh.ID, store.ShiftInput{BarberID: 2, BranchID: 2, WorkDate: "2026-12-01", StartsAt: "12:00", EndsAt: "23:00"})
+	_, err = st.UpdateShift(c, sh.ID, store.ShiftInput{BarberID: 2, BranchID: 2, WorkDate: day, StartsAt: "12:00", EndsAt: "23:00"})
 	wantHTTP(t, err, http.StatusUnprocessableEntity) // после закрытия филиала
-	page, err := st.ListShifts(c, store.ShiftFilter{BarberID: ptr(2), DateFrom: "2026-12-01"}, store.ListParams{Page: 1, PageSize: 5, Sort: "ws.work_date"})
+	page, err := st.ListShifts(c, store.ShiftFilter{BarberID: ptr(2), DateFrom: day, DateTo: day}, store.ListParams{Page: 1, PageSize: 5, Sort: "ws.work_date"})
 	must(t, err)
 	if page.Total != 1 {
 		t.Fatalf("фильтр смен: %+v", page)

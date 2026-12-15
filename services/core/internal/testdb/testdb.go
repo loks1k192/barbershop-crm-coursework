@@ -3,7 +3,7 @@
 // члена crm_app, чтобы тесты выполнялись с правами приложения.
 //
 // Требуется переменная TEST_PG_ADMIN_URL (суперпользователь), например
-// postgres://postgres:postgres@localhost:5433/postgres. Без неё тесты пропускаются.
+// postgres://postgres:<password>@localhost:5433/postgres. Без неё тесты пропускаются.
 package testdb
 
 import (
@@ -73,7 +73,17 @@ func Create(ctx context.Context, maxVersion int, withFixture bool) (*DB, error) 
 	if err != nil {
 		return nil, err
 	}
-	if err := migrate.New(conn, ms).Up(ctx, maxVersion); err != nil {
+	// Роли общие для кластера. Синхронизация через одну административную
+	// БД, а не через разные временные базы тестовых пакетов.
+	if _, err := rc.Exec(ctx, "SELECT pg_advisory_lock(738501, 8)"); err != nil {
+		return nil, err
+	}
+	err = migrate.New(conn, ms).Up(ctx, maxVersion)
+	_, unlockErr := rc.Exec(ctx, "SELECT pg_advisory_unlock(738501, 8)")
+	if err != nil {
+		return nil, err
+	}
+	if err := unlockErr; err != nil {
 		return nil, err
 	}
 	if maxVersion == 0 {

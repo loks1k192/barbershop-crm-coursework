@@ -1,0 +1,61 @@
+-- P5. Q03 выручка филиалов за 3 месяца (before)
+-- медиана Execution Time из 7 прогонов: 121.84 ms
+
+Incremental Sort  (cost=10201.53..10221.34 rows=234 width=191) (actual time=109.304..113.778 rows=16 loops=1)
+  Sort Key: ((date_trunc('month'::text, (a.starts_at AT TIME ZONE 'Europe/Moscow'::text)))::date), br.name
+  Presorted Key: ((date_trunc('month'::text, (a.starts_at AT TIME ZONE 'Europe/Moscow'::text)))::date)
+  Full-sort Groups: 1  Sort Method: quicksort  Average Memory: 26kB  Peak Memory: 26kB
+  Buffers: shared hit=3567
+  ->  WindowAgg  (cost=10201.47..10212.00 rows=234 width=191) (actual time=109.159..113.686 rows=16 loops=1)
+        Buffers: shared hit=3564
+        ->  Sort  (cost=10201.47..10202.06 rows=234 width=95) (actual time=109.137..113.610 rows=16 loops=1)
+              Sort Key: ((date_trunc('month'::text, (a.starts_at AT TIME ZONE 'Europe/Moscow'::text)))::date)
+              Sort Method: quicksort  Memory: 26kB
+              Buffers: shared hit=3564
+              ->  WindowAgg  (cost=8358.08..10192.26 rows=234 width=95) (actual time=101.149..113.576 rows=16 loops=1)
+                    Buffers: shared hit=3564
+                    ->  Merge Join  (cost=8358.08..10188.17 rows=234 width=63) (actual time=100.386..113.530 rows=16 loops=1)
+                          Merge Cond: (ws.branch_id = br.branch_id)
+                          Buffers: shared hit=3564
+                          ->  GroupAggregate  (cost=8357.00..10038.72 rows=11681 width=48) (actual time=100.301..113.432 rows=16 loops=1)
+                                Group Key: ws.branch_id, ((date_trunc('month'::text, (a.starts_at AT TIME ZONE 'Europe/Moscow'::text)))::date)
+                                Buffers: shared hit=3563
+                                ->  Gather Merge  (cost=8357.00..9688.29 rows=11681 width=21) (actual time=99.887..109.155 rows=16870 loops=1)
+                                      Workers Planned: 1
+                                      Workers Launched: 1
+                                      Buffers: shared hit=3563
+                                      ->  Sort  (cost=7356.99..7374.16 rows=6871 width=21) (actual time=94.354..95.199 rows=8435 loops=2)
+                                            Sort Key: ws.branch_id, ((date_trunc('month'::text, (a.starts_at AT TIME ZONE 'Europe/Moscow'::text)))::date), a.appointment_id
+                                            Sort Method: quicksort  Memory: 781kB
+                                            Buffers: shared hit=3563
+                                            Worker 0:  Sort Method: quicksort  Memory: 779kB
+                                            ->  Hash Join  (cost=4565.22..6919.09 rows=6871 width=21) (actual time=61.079..84.318 rows=8435 loops=2)
+                                                  Hash Cond: ((a.barber_id = ws.barber_id) AND (((a.starts_at AT TIME ZONE 'Europe/Moscow'::text))::date = ws.work_date))
+                                                  Buffers: shared hit=3508
+                                                  ->  Parallel Hash Join  (cost=3855.04..6104.47 rows=9619 width=25) (actual time=48.231..55.150 rows=8435 loops=2)
+                                                        Hash Cond: (x.appointment_id = a.appointment_id)
+                                                        Buffers: shared hit=3109
+                                                        ->  Parallel Seq Scan on appointment_services x  (cost=0.00..1997.75 rows=95875 width=13) (actual time=0.011..12.218 rows=81494 loops=2)
+                                                              Buffers: shared hit=1039
+                                                        ->  Parallel Hash  (cost=3734.81..3734.81 rows=9619 width=20) (actual time=19.480..19.482 rows=8435 loops=2)
+                                                              Buckets: 16384  Batches: 1  Memory Usage: 1088kB
+                                                              Buffers: shared hit=2057
+                                                              ->  Parallel Seq Scan on appointments a  (cost=0.00..3734.81 rows=9619 width=20) (actual time=12.214..15.526 rows=8435 loops=2)
+                                                                    Filter: ((starts_at >= '2026-09-15 00:28:03.32499+00'::timestamp with time zone) AND (starts_at < '2026-12-15 00:28:03.32499+00'::timestamp with time zone) AND (status = 'completed'::crm.appointment_status))
+                                                                    Rows Removed by Filter: 73058
+                                                                    Buffers: shared hit=2057
+                                                  ->  Hash  (cost=390.87..390.87 rows=21287 width=12) (actual time=12.018..12.019 rows=21287 loops=2)
+                                                        Buckets: 32768  Batches: 1  Memory Usage: 1171kB
+                                                        Buffers: shared hit=356
+                                                        ->  Seq Scan on work_shifts ws  (cost=0.00..390.87 rows=21287 width=12) (actual time=0.030..4.761 rows=21287 loops=2)
+                                                              Buffers: shared hit=356
+                          ->  Sort  (cost=1.08..1.09 rows=4 width=19) (actual time=0.078..0.080 rows=4 loops=1)
+                                Sort Key: br.branch_id
+                                Sort Method: quicksort  Memory: 25kB
+                                Buffers: shared hit=1
+                                ->  Seq Scan on branches br  (cost=0.00..1.04 rows=4 width=19) (actual time=0.018..0.020 rows=4 loops=1)
+                                      Buffers: shared hit=1
+Planning:
+  Buffers: shared hit=448
+Planning Time: 6.900 ms
+Execution Time: 114.799 ms

@@ -6,7 +6,7 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       POSTGRES_DB: postgres
       # курсовой проект: пароли ролей БД barbershop — из .env
       CORE_DB_OWNER_PASSWORD: ${CORE_DB_OWNER_PASSWORD:?set in .env}
@@ -15,10 +15,10 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - ./infra/postgres/seed.sql:/docker-entrypoint-initdb.d/seed.sql:ro
+      - ./infra/postgres/seed.sql:/opt/legacy-seed.sql:ro
       - ./infra/postgres/10-barbershop.sh:/docker-entrypoint-initdb.d/10-barbershop.sh:ro
     ports:
-      - "5433:5432"
+      - "127.0.0.1:5433:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres"]
       interval: 5s
@@ -67,7 +67,7 @@ services:
     environment:
       CLICKHOUSE_DB: analytics
       CLICKHOUSE_USER: default
-      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set in .env}
     volumes:
       - clickhouse_data:/var/lib/clickhouse
     ports:
@@ -91,7 +91,7 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_DB: staff_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -106,7 +106,7 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_DB: booking_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -121,7 +121,7 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_DB: client_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
     depends_on:
       postgres:
         condition: service_healthy
@@ -135,7 +135,7 @@ services:
     environment:
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_DATABASE: analytics
-      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set in .env}
     depends_on:
       clickhouse:
         condition: service_healthy
@@ -178,7 +178,7 @@ services:
       core-seed:
         condition: service_completed_successfully
     ports:
-      - "8090:8090"
+      - "127.0.0.1:8090:8090"
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8090/health || exit 1"]
       interval: 10s
@@ -194,7 +194,7 @@ services:
       - ./services/core:/src
       - go_cache:/go/pkg/mod
     environment:
-      TEST_PG_ADMIN_URL: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+      TEST_PG_ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/postgres?sslmode=disable
       CGO_ENABLED: "0"
     command: ["go", "test", "./...", "-count=1", "-v"]
     depends_on:
@@ -214,7 +214,7 @@ services:
         CORE_MIGRATE_DB_URL="$$PERF_URL" migrate up -to 9 &&
         psql "$$PERF_URL" -v scale=1 -f /opt/core/sql/perf/generate_perf_data.sql
     environment:
-      ADMIN_URL: postgres://postgres:postgres@postgres:5432/postgres?sslmode=disable
+      ADMIN_URL: postgres://postgres:${POSTGRES_PASSWORD:?set in .env}@postgres:5432/postgres?sslmode=disable
       PERF_URL: postgres://crm_owner:${CORE_DB_OWNER_PASSWORD}@postgres:5432/barbershop_perf?sslmode=disable
     depends_on:
       postgres:
@@ -227,11 +227,11 @@ services:
       context: ./services/staff
     environment:
       GRPC_PORT: ":50051"
-      JWT_SECRET: dev-jwt-secret-change-in-prod
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
       POSTGRES_HOST: postgres
       POSTGRES_DB: staff_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       KAFKA_BROKERS: kafka:9092
@@ -251,12 +251,12 @@ services:
       context: ./services/booking
     environment:
       GRPC_PORT: ":50051"
-      JWT_SECRET: dev-jwt-secret-change-in-prod
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
       STAFF_GRPC_ADDR: staff:50051
       POSTGRES_HOST: postgres
       POSTGRES_DB: booking_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       REDIS_HOST: redis
       REDIS_PORT: "6379"
       KAFKA_BROKERS: kafka:9092
@@ -280,7 +280,7 @@ services:
       GRPC_PORT: ":50051"
       CLICKHOUSE_HOST: clickhouse
       CLICKHOUSE_DATABASE: analytics
-      CLICKHOUSE_PASSWORD: clickhouse
+      CLICKHOUSE_PASSWORD: ${CLICKHOUSE_PASSWORD:?set in .env}
       KAFKA_BROKERS: kafka:9092
       METRICS_PORT: ":9093"
     depends_on:
@@ -299,7 +299,7 @@ services:
       POSTGRES_HOST: postgres
       POSTGRES_DB: client_db
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
       KAFKA_BROKERS: kafka:9092
       METRICS_PORT: ":9094"
     depends_on:
@@ -316,7 +316,7 @@ services:
     environment:
       HTTP_PORT: ":8080"
       METRICS_PORT: ":9095"
-      JWT_SECRET: dev-jwt-secret-change-in-prod
+      JWT_SECRET: ${JWT_SECRET:?set in .env}
       STAFF_ADDR: staff:50051
       BOOKING_ADDR: booking:50051
       ANALYTICS_ADDR: analytics:50051
@@ -355,7 +355,7 @@ services:
     image: grafana/grafana:10.4.0
     environment:
       GF_SECURITY_ADMIN_USER: admin
-      GF_SECURITY_ADMIN_PASSWORD: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?set in .env}
       GF_PROVISIONING_PATH: /etc/grafana/provisioning
     volumes:
       - grafana_data:/var/lib/grafana

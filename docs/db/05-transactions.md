@@ -8,9 +8,9 @@
 | Завершение визита — `crm.complete_appointment` | `appointments`, `appointment_status_history`, `payments`, `bonus_transactions`, `loyalty_accounts`, `audit_log` | То же |
 | Пакетный импорт — `staging.process_client_import` | `import_batches`, `import_errors`, `clients`, `loyalty_accounts` | Создание пакета, COPY и обработка — одна транзакция |
 
-Транзакции приложения выполняет `internal/db.InTx`: `BEGIN` с нужным уровнем
+Транзакции изменения данных выполняет `internal/db.InTx`: `BEGIN` с нужным уровнем
 изоляции → `SET LOCAL crm.app_user` → работа → `COMMIT`; при любой ошибке —
-`ROLLBACK`, при `40001`/`40P01` — повтор до 3 раз.
+`ROLLBACK`, при `40001`/`40P01` — всего до трёх попыток с паузами 20 и 80 мс. Отчёты RunReport открывают отдельную транзакцию REPEATABLE READ READ ONLY.
 
 ## 5.2. Исследованные аномалии и механизмы защиты
 

@@ -13,7 +13,7 @@ from html import escape
 
 URL = os.environ["DOC_DB_URL"]
 DOT = sys.argv[1] if len(sys.argv) > 1 else "dot"
-OUT = os.path.join(os.path.dirname(__file__), "..", "er-physical")
+OUT = os.path.join(os.path.dirname(__file__), "..", "er-catalog")
 
 GROUPS = {
     "Справочники и персонал": ["branches", "barbers", "barber_settings", "service_categories", "services", "barber_services", "work_shifts"],

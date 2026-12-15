@@ -1,6 +1,6 @@
 // Демонстрация транзакций и конкурентного доступа (раздел 5 ТЗ).
 //
-//	TEST_PG_ADMIN_URL=postgres://postgres:postgres@localhost:5433/postgres go run ./cmd/concurrency-demo
+//	TEST_PG_ADMIN_URL=postgres://postgres:<password>@localhost:5433/postgres go run ./cmd/concurrency-demo
 //
 // Создаёт одноразовую БД (миграции + контрольные данные), выполняет сценарии
 // двумя независимыми подключениями A и B и печатает хронологию событий.
