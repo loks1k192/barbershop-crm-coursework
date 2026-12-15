@@ -1,12 +1,5 @@
 # Документация курсового проекта «CRM сети барбершопов»
 
-Курсовой проект по двум дисциплинам на базе проекта Barber CRM:
-
-* **«Базы данных»** — единая БД PostgreSQL `barbershop` и сервис `core`
-  ([services/core](../services/core)); описание — [docs/db](db);
-* **«IT-проекты»** — ER-диаграмма по Чену, функциональная модель IDEF0, BPMN,
-  архитектура — [docs/it-project](it-project/README.md).
-
 ## Базы данных
 
 [Схема для печати на А3](db/er-a3.pdf)
@@ -31,7 +24,7 @@
 | 3НФ, обоснованная денормализация | [db/02-data-model.md §2.3–2.4](db/02-data-model.md) |
 | Типы, PK/FK, NOT NULL, UNIQUE, CHECK; ON DELETE/UPDATE | [§2.5–2.6](db/02-data-model.md) |
 | ≥ 3 нетривиальных бизнес-ограничений | BR-1…BR-9: EXCLUDE, 5 триггеров-валидаторов, CHECK ([§2.7](db/02-data-model.md)) |
-| ER-диаграмма, ФЗ, обоснование | [er-physical.png](db/er-physical.png), [ER по Чену](it-project/01-er-chen/README.md) |
+| ER-диаграмма, ФЗ, обоснование | [er-physical.png](db/er-physical.png) |
 | ≥ 1000 записей, разные состояния, история | [seed.sql](../services/core/sql/seed/seed.sql): ≈ 7 500 записей и ≈ 50 000 строк, все статусы, изменение цен |
 | ≥ 100 000 записей для исследования | [generate_perf_data.sql](../services/core/sql/perf/generate_perf_data.sql): 163 000 записей, ≈ 710 000 строк |
 | Воспроизводимое наполнение, пакетная загрузка с валидацией | `setseed`, `core-seed`; [0007](../services/core/migrations/0007_import_staging.up.sql), `cmd/importer`, `POST /import/clients` |

@@ -90,7 +90,6 @@ services/core/
 ├── api/openapi.yaml
 └── testdata/fixture.sql  # контрольные данные с известными результатами
 docs/db/                  # документация по БД
-docs/it-project/          # ER по Чену, IDEF0, BPMN, архитектура
 ```
 
 ---
