@@ -79,6 +79,6 @@ kpi-refresh:        ## обновить материализованное пр�
 psql-core:          ## psql в БД barbershop под ролью-владельцем
 	docker compose exec postgres psql -U crm_owner -d barbershop
 
-.PHONY: core-up core-test core-test-local core-demo-concurrency core-defense core-import-demo core-perf-data psql-core kpi-refresh
-core-defense:       ## живая демонстрация записи, конфликта, отката и плана
-	docker compose exec -T postgres psql -X -U crm_app -d barbershop < services/core/sql/defense.sql
+.PHONY: core-up core-test core-test-local core-demo-concurrency core-demo-booking core-import-demo core-perf-data psql-core kpi-refresh
+core-demo-booking:       ## живая демонстрация записи, конфликта, отката и плана
+	docker compose exec -T postgres psql -X -U crm_app -d barbershop < services/core/sql/booking_demo.sql

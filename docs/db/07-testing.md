@@ -22,14 +22,14 @@ make core-test-local    # против локального PostgreSQL (TEST_PG_
 | Конкурентный доступ | `TestDoubleBookingAnomalyNaive`, `TestConcurrentBookingSameSlot`, `TestConcurrentBonusRedeem` | Воспроизведение аномалии; 10 параллельных записей → 1 успех + 9×409; два параллельных списания → 1 успех, баланс = сумма журнала |
 | API (e2e) | `TestValidationAndErrorMapping`, `TestBookingFlowHTTP`, `TestListingAndReportsHTTP` | HTTP-коды 400/404/409/422, битый JSON, лишние поля, белый список сортировки, лимит страницы, X-User в истории и аудите, отчёты и MV |
 
-## Контрольная проверка перед защитой
+## Проверка на чистом стенде
 
 На чистом томе Docker Compose применились 10 миграций, загрузилось 7 549 визитов,
 health вернул ok. В make core-test прошли 23 теста верхнего уровня без пропусков.
 Отдельно проверены пакеты API и store с детектором гонок Go на временном PostgreSQL 16.
 Число записей относится к этому запуску. Даты в seed относительные.
 
-- `make core-defense` выполняет [демонстрационный SQL](../../services/core/sql/defense.sql)
+- `make core-demo-booking` выполняет [демонстрационный SQL](../../services/core/sql/booking_demo.sql)
   от crm_app. Показаны общий txid аудита, конфликт 23P01 и 0 строк визита после ROLLBACK.
   Счётчики ID при откате не возвращаются назад.
 - `make core-demo-concurrency` выполняет шесть опытов на временной базе.

@@ -10,7 +10,7 @@ CRM-система для барбершопов: расписание, запи
 REST API с OpenAPI, автотестами, исследованием конкурентного доступа и
 производительности. Документация и диаграммы — [docs/README.md](docs/README.md).
 
-[Подготовка к защите по БД](docs/db/defense.md) · [PDF](docs/db/defense.pdf) · [Физическая схема](docs/db/er-physical.svg)
+[Физическая схема](docs/db/er-physical.svg)
 
 ### Запуск
 
@@ -31,7 +31,7 @@ REST API с OpenAPI, автотестами, исследованием конк
 ```bash
 cp -n .env.example .env       # только при первом запуске, затем замените все change-me-*
 make core-up                  # postgres → core-migrate → core-seed → core (:8090)
-make core-defense             # запись, отказ 23P01, откат, план
+make core-demo-booking             # запись, отказ 23P01, откат, план
 # docker compose up -d        # дополнительно вся платформа (шлюз :8080 проксирует /api/core/* в core)
 ```
 
